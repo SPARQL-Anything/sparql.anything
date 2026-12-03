@@ -13,6 +13,8 @@ on:
 jobs:
   build-and-publish:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout code
@@ -69,74 +71,92 @@ jobs:
           echo "jar_name=${JAR_NAME}" >> $GITHUB_OUTPUT
           echo "Found JAR: ${JAR_PATH}"
 
-      - name: Create snapshot release
-        uses: softprops/action-gh-release@v1
-        with:
-          tag_name: snapshot-${{ steps.date.outputs.date }}
-          name: Nightly Snapshot (${{ steps.branch.outputs.branch }}) - ${{ steps.date.outputs.date }}
-          body: |
-            ## 🌙 Nightly Snapshot Build
-            
-            **Branch:** `${{ steps.branch.outputs.branch }}`
-            **Commit:** ${{ github.sha }}
-            **Build Date:** ${{ steps.date.outputs.date }}
-            **Maven Version:** `${{ steps.version.outputs.snapshot_version }}`
-            
-            This is an automated snapshot build for testing purposes.
-            
-            ⚠️ **Warning:** This is a development snapshot and may be unstable. Use at your own risk.
-            
-            ### Installation
-            
-            **Option 1: Download JAR**
-            Download the JAR file and run:
-            ```bash
-            java -jar ${{ steps.find-jar.outputs.jar_name }}
-            ```
-            
-            or run the server version
-            
-            ```bash
-            java -jar ${{ steps.find-server-jar.outputs.jar_name }}
-            ```
-            
-            **Option 2: Maven Dependency**
-            Add to your `pom.xml`:
-            ```xml
-            <dependency>
-                <groupId>io.github.sparql-anything</groupId>
-                <artifactId>sparql-anything-libs</artifactId>
-                <version>${{ steps.version.outputs.snapshot_version }}</version>
-            </dependency>
-            ```
-            
-            And add the snapshot repository:
-            ```xml
-            <repositories>
-                <repository>
-                    <id>central</id>
-                    <url>https://central.sonatype.com/repository/maven-snapshots/</url>
-                    <snapshots>
-                        <enabled>true</enabled>
-                    </snapshots>
-                </repository>
-            </repositories>
-            ```
-            
-            ### Latest Changes
-            See [commit history](https://github.com/${{ github.repository }}/commits/${{ steps.branch.outputs.branch }}) for details.
-          files: | 
-            ${{ steps.find-jar.outputs.jar_path }}
-            ${{ steps.find-server-jar.outputs.jar_path }}
-          draft: false
-          prerelease: true
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Snapshots are published as ONE rolling pre-release with the fixed tag `nightly`.
+      # The release is created once and only edited afterwards: editing a release does not
+      # emit a `published` event, so the Zenodo GitHub integration does not archive snapshots.
+      # Only official releases (published from milestone drafts) reach Zenodo.
+      - name: Write release notes
+        run: |
+          cat > nightly-notes.md <<'NOTES'
+          ## 🌙 Nightly Snapshot Build
 
+          **Branch:** `${{ steps.branch.outputs.branch }}`
+          **Commit:** ${{ github.sha }}
+          **Build Date:** ${{ steps.date.outputs.date }}
+          **Maven Version:** `${{ steps.version.outputs.snapshot_version }}`
+
+          This is an automated snapshot build for testing purposes.
+
+          ⚠️ **Warning:** This is a development snapshot and may be unstable. Use at your own risk.
+
+          ### Installation
+
+          **Option 1: Download JAR**
+          Download the JAR file and run:
+          ```bash
+          java -jar ${{ steps.find-jar.outputs.jar_name }}
+          ```
+
+          or run the server version
+
+          ```bash
+          java -jar ${{ steps.find-server-jar.outputs.jar_name }}
+          ```
+
+          **Option 2: Maven Dependency**
+          Add to your `pom.xml`:
+          ```xml
+          <dependency>
+              <groupId>io.github.sparql-anything</groupId>
+              <artifactId>sparql-anything-libs</artifactId>
+              <version>${{ steps.version.outputs.snapshot_version }}</version>
+          </dependency>
+          ```
+
+          And add the snapshot repository:
+          ```xml
+          <repositories>
+              <repository>
+                  <id>central</id>
+                  <url>https://central.sonatype.com/repository/maven-snapshots/</url>
+                  <snapshots>
+                      <enabled>true</enabled>
+                  </snapshots>
+              </repository>
+          </repositories>
+          ```
+
+          ### Latest Changes
+          See [commit history](https://github.com/${{ github.repository }}/commits/${{ steps.branch.outputs.branch }}) for details.
+          NOTES
+
+      - name: Update rolling nightly release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TITLE: Nightly Snapshot (${{ steps.branch.outputs.branch }}) - ${{ steps.date.outputs.date }}
+        run: |
+          # Move the `nightly` tag to the current commit
+          git tag -f nightly
+          git push -f origin refs/tags/nightly
+          if gh release view nightly > /dev/null 2>&1; then
+            # Remove old assets (names change when the version changes)
+            gh release view nightly --json assets -q '.assets[].name' | while read -r a; do
+              gh release delete-asset nightly "$a" -y
+            done
+            gh release edit nightly --prerelease --title "$TITLE" --notes-file nightly-notes.md
+          else
+            # First run only: this creation is the one event Zenodo will receive (discard that draft on Zenodo)
+            gh release create nightly --prerelease --title "$TITLE" --notes-file nightly-notes.md
+          fi
+          gh release upload nightly \
+            "${{ steps.find-jar.outputs.jar_path }}" \
+            "${{ steps.find-server-jar.outputs.jar_path }}" --clobber
+
+      # Remove the legacy per-build snapshot-* releases
       - name: Clean up old snapshots
         uses: dev-drprasad/delete-older-releases@v0.3.2
         with:
-          keep_latest: 7
+          keep_latest: 0
           delete_tag_pattern: snapshot-
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
