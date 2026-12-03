@@ -1,0 +1,14 @@
+{
+  "upload_type": "software",
+  "title": "SPARQL Anything",
+  "license": "apache-2.0",
+  "keywords": ["SPARQL", "RDF", "knowledge graph construction", "Facade-X", "semantic web"],
+  "creators": [
+    {"name": "Asprino, Luigi", "affiliation": "Universita' telematica San Raffaele"},
+    {"name": "Daga, Enrico", "affiliation": "The Open University"},
+    {"name": "The SPARQL Anything Contributors", "affiliation": "Community"}
+],
+  "grants": [
+    {"id": "10.13039/501100000780::101004746"}
+  ]
+}
