@@ -71,7 +71,7 @@ public final class FacadeX {
 			Registry.registerTriplifier("io.github.sparqlanything.zip.TarTriplifier", new String[]{"tar", "tar.gz", "tgz", "tar.bz2", "tbz2"}, new String[]{"application/x-tar", "application/x-gtar", "application/x-compressed-tar", "application/x-bzip-compressed-tar"});
 			Registry.registerTriplifier("io.github.sparqlanything.zip.ZipTriplifier", new String[]{"zip"}, new String[]{"application/zip"});
 			Registry.registerTriplifier("io.github.sparqlanything.binary.BinaryTriplifier", new String[]{"bin", "dat"}, new String[]{"application/octet-stream"});
-			Registry.registerTriplifier("io.github.sparqlanything.json.JSONTriplifier", new String[]{"json"}, new String[]{"application/json", "application/problem+json"}, "json");
+			Registry.registerTriplifier("io.github.sparqlanything.json.JSONTriplifier", new String[]{"json", "geojson"}, new String[]{"application/json", "application/problem+json", "application/geo+json"}, "json");
 			Registry.registerTriplifier("io.github.sparqlanything.yaml.YAMLTriplifier", new String[]{"yaml"}, new String[]{"application/yaml", "text/yaml", "x-text/yaml"});
 			Registry.registerTriplifier("io.github.sparqlanything.spreadsheet.SpreadsheetTriplifier", new String[]{"xls", "xlsx"}, new String[]{"application/vnd.ms-excel", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
 			Registry.registerTriplifier("io.github.sparqlanything.rdf.RDFTriplifier", new String[]{"rdf", "ttl", "nt", "jsonld", "owl", "trig", "nq", "trix", "trdf"}, new String[]{"application/rdf+thrift", "application/trix+xml", "application/n-quads", "text/trig", "application/owl+xml", "text/turtle", "application/rdf+xml", "application/n-triples", "application/ld+json"});

@@ -346,14 +346,14 @@ public class JSONTriplifier implements Triplifier, Slicer<Object> {
 
 	@Override
 	public Set<String> getMimeTypes() {
-		return Sets.newHashSet("application/json");
+		return Sets.newHashSet("application/json", "application/problem+json", "application/geo+json");
 	}
 
 	@Override
 	public Set<String> getExtensions() {
-		return Sets.newHashSet("json");
+		return Sets.newHashSet("json", "geojson");
 	}
-
+	
 	private void transformFromJSONPath(Properties properties, FacadeXGraphBuilder builder, List<String> jsonPaths) throws TriplifierHTTPException, IOException {
 		JsonSurfer surfer = new JsonSurfer(JacksonParser.INSTANCE, JacksonProvider.INSTANCE);
 		final InputStream us = Triplifier.getInputStream(properties);
