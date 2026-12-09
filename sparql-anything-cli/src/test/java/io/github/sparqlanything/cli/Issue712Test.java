@@ -43,15 +43,21 @@ public class Issue712Test {
 	 */
 	@Test
 	public void defaultLogsWarning() throws Exception {
-		List<String> cmd = new ArrayList<>(Arrays.asList(
-			System.getProperty("java.home") + File.separator + "bin" + File.separator + "java",
-			"-cp", System.getProperty("java.class.path"),
-			SPARQLAnything.class.getName(),
-			"-q", ASK_BOUND, "-f", "JSON"));
-		Process p = new ProcessBuilder(cmd).redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
-		String err = new String(p.getErrorStream().readAllBytes(), StandardCharsets.UTF_8);
-		Assert.assertTrue("timeout", p.waitFor(60, TimeUnit.SECONDS));
-		Assert.assertEquals(err, 0, p.exitValue());
-		Assert.assertTrue(err, err.contains("<" + ENTITY + "> failed"));
+		java.nio.file.Path q = java.nio.file.Files.createTempFile("issue712", ".sparql");
+		try {
+			java.nio.file.Files.writeString(q, ASK_BOUND);
+			List<String> cmd = new ArrayList<>(Arrays.asList(
+				System.getProperty("java.home") + File.separator + "bin" + File.separator + "java",
+				"-cp", System.getProperty("java.class.path"),
+				SPARQLAnything.class.getName(),
+				"-q", q.toString(), "-f", "JSON"));
+			Process p = new ProcessBuilder(cmd).redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
+			String err = new String(p.getErrorStream().readAllBytes(), StandardCharsets.UTF_8);
+			Assert.assertTrue("timeout", p.waitFor(60, TimeUnit.SECONDS));
+			Assert.assertEquals(err, 0, p.exitValue());
+			Assert.assertTrue(err, err.contains("<" + ENTITY + "> failed"));
+		} finally {
+			java.nio.file.Files.deleteIfExists(q);
+		}
 	}
 }
