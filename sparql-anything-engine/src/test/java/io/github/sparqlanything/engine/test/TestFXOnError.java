@@ -47,7 +47,7 @@ public class TestFXOnError {
 	// fx:entity
 
 	@Test
-	public void entityInvalidDefaultIsUnbound() {
+	public void entityInvalidDefaultWarnIsUnbound() {
 		assertNull(eval("fx:entity(\"some space\")", null));
 	}
 
@@ -90,7 +90,7 @@ public class TestFXOnError {
 	// Unbound arguments
 
 	@Test
-	public void unboundArgumentDefaultIsUnbound() {
+	public void unboundArgumentDefaultWarnsIsUnbound() {
 		assertNull(eval("fx:entity(\"http://example.org/\", ?missing)", null));
 	}
 
@@ -104,7 +104,7 @@ public class TestFXOnError {
 	// fx:literal
 
 	@Test
-	public void literalBadSecondArgDefaultIsUnbound() {
+	public void literalBadSecondArgDefaultWarnsIsUnbound() {
 		assertNull(eval("fx:literal(\"foo\", 1)", null));
 	}
 

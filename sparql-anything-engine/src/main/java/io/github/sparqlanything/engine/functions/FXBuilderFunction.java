@@ -41,6 +41,9 @@ public abstract class FXBuilderFunction extends FunctionBase implements FXFuncti
 
 	public enum OnError { UNBOUND, WARN, FAIL, LENIENT }
 
+	/** Mode used when fx.onerror is not set (or has an unknown value). */
+	public static final OnError DEFAULT = OnError.WARN;
+
 	private static final Logger L = LoggerFactory.getLogger(FXBuilderFunction.class);
 
 	/** Validation failure. Being an ExprEvalException, it leaves the variable unbound. */
@@ -87,14 +90,14 @@ public abstract class FXBuilderFunction extends FunctionBase implements FXFuncti
 	}
 
 	static OnError mode(FunctionEnv env) {
-		if (env == null || env.getContext() == null) return OnError.UNBOUND;
+		if (env == null || env.getContext() == null) return DEFAULT;
 		Object o = env.getContext().get(ONERROR);
-		if (o == null) return OnError.UNBOUND;
+		if (o == null) return DEFAULT;
 		try {
 			return OnError.valueOf(o.toString().trim().toUpperCase());
 		} catch (IllegalArgumentException e) {
-			L.warn("Unknown value for fx.onerror: '{}'. Using 'unbound'.", o);
-			return OnError.UNBOUND;
+			L.warn("Unknown value for fx.onerror: '{}'. Using '{}'.", o, DEFAULT.name().toLowerCase());
+			return DEFAULT;
 		}
 	}
 

@@ -1519,7 +1519,7 @@ The SPARQL built-in functions (`IRI()`, `STRLANG()`, `STRDT()`, ...) are not aff
 
 #### Default value
 
-`unbound`
+`warn`
 
 #### What counts as an error
 

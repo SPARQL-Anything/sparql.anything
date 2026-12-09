@@ -1079,7 +1079,7 @@ public class IssuesTest {
 			}
 		});
 
-		// Outside the SERVICE: default (unbound) applies
+		// Outside the SERVICE: default (warn) applies, the variable is unbound
 		String outside = prefix + "SELECT ?r WHERE { " + service + " { ?s ?p ?o } BIND(fx:entity(\"some space\") AS ?r) }";
 		try (QueryExecution qe = QueryExecutionFactory.create(QueryFactory.create(outside), DatasetFactory.createGeneral())) {
 			ResultSet rs = qe.execSelect();
