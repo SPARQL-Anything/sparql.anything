@@ -53,6 +53,8 @@ Supported values: see below. [Default: guessed from the extension of the `-o` fi
 
 For CONSTRUCT and DESCRIBE, `JSON` and `JSONLD` both produce JSON-LD (not RDF/JSON); `JSONLD11` produces JSON-LD 1.1. For SELECT and ASK, `JSON` produces SPARQL JSON results.
 
+If the format given with `-f` is unknown or not supported for the query type, the query is not executed: the supported formats are printed on STDERR and the exit status is `2`. A format guessed from the `-o` extension that does not fit the query type (e.g. a SELECT with `-o out.ttl`) is ignored, and the default is used.
+
 > [!NOTE]
 > For CONSTRUCT, the line-based formats (NT, NQ, TTL, TriG) can be written incrementally with [`-st,--stream`](#-st--stream), keeping memory near-constant for large bulk conversions. The trade-off is that duplicate triples are no longer removed.
 
@@ -152,4 +154,4 @@ PROCESS_ENDS             1759830004425  4425
 |--------|---------|
 | `0` | Success (also when `-nc` skips an existing output file, and with `-h`) |
 | `1` | Error: SPARQL syntax error, missing query or input file, or an error during execution (including a failed slice, unless the SERVICE is `SILENT`) |
-| `2` | Invalid command line: unknown option or missing option argument; the usage is printed |
+| `2` | Invalid command line: unknown option or missing option argument (the usage is printed), or an output format given with `-f` that is not supported for the query type (the supported formats are printed) |

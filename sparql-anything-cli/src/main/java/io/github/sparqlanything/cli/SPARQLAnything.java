@@ -855,6 +855,8 @@ public class SPARQLAnything {
 
 			Utils.loadJARs(cli.getLoadJar());
 			String query = cli.getQuery();
+			// #655 Fail before loading data or executing the query if the output format is not supported
+			cli.checkFormat(QueryFactory.create(query));
 			explain(cli);
 			strategy(cli);
 			Utils.profile(SPARQLAnythingConstants.PROFILE_EVENT.BEFORE_INIT);
@@ -897,6 +899,10 @@ public class SPARQLAnything {
 		} catch (QueryParseException e) {
 			logger.error("SPARQL syntax error: {}", e.getMessage());
 			return EXIT_ERROR;
+		} catch (UnsupportedFormatException e) {
+			// #655
+			logger.error(e.getMessage());
+			return EXIT_USAGE;
 		} catch (ParameterParsingException e) {
 			// #691, #702: $_name_prefix_type with a prefix not declared in the query
 			logger.error("Invalid query parameter: {}", e.getMessage());

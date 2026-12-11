@@ -33,6 +33,7 @@ import java.net.MalformedURLException;
 import java.net.URISyntaxException;
 import java.net.URL;
 import java.nio.charset.Charset;
+import java.util.List;
 import java.util.Locale;
 
 public class CLI {
@@ -329,6 +330,37 @@ public class CLI {
 		return normaliseFormat(getFormatName(q));
 	}
 
+	/** #655 Canonical output formats supported for SELECT and ASK queries. */
+	public static final List<String> RESULT_SET_FORMATS = List.of("JSON", "XML", "CSV", "TEXT");
+	/** #655 Canonical output formats supported for CONSTRUCT and DESCRIBE queries. */
+	public static final List<String> RDF_FORMATS = List.of("JSON", "JSONLD", "JSONLD11", "XML", "TTL", "NT", "NQ", "TRIG", "TRIX", "CSV");
+
+	/** #655 The canonical output formats supported for the type of the query. */
+	public static List<String> supportedFormats(Query q) {
+		return (q.isSelectType() || q.isAskType()) ? RESULT_SET_FORMATS : RDF_FORMATS;
+	}
+
+	/**
+	 * #655 Checks, before the query is executed, that the output format given with -f is supported
+	 * for the type of the query. A format guessed from the -o extension is not checked: if it does
+	 * not fit the query type, the default for the query type is used (see getFormatName).
+	 *
+	 * @throws UnsupportedFormatException naming the format and listing the supported ones
+	 */
+	public void checkFormat(Query q) throws UnsupportedFormatException {
+		if (!commandLine.hasOption(CLI.FORMAT)) {
+			return;
+		}
+		String format = getFormat(q);
+		List<String> supported = supportedFormats(q);
+		if (!supported.contains(format)) {
+			String type = (q.isSelectType() || q.isAskType()) ? "SELECT and ASK" : "CONSTRUCT and DESCRIBE";
+			throw new UnsupportedFormatException("Unsupported output format '" + getFormatName(q) + "' (-f) for "
+				+ type + " queries. Supported formats: " + String.join(", ", supported)
+				+ (supported == RDF_FORMATS ? " (aliases: TURTLE, NTRIPLES, NQUADS, RDF/XML, JSON-LD)" : ""));
+		}
+	}
+
 	private String getFormatName(Query q) {
 		if (commandLine.hasOption(CLI.FORMAT)) {
 			return commandLine.getOptionValue(CLI.FORMAT);
@@ -339,6 +371,11 @@ public class CLI {
 		if (commandLine.getOptionValue(CLI.OUTPUT) != null) {
 			// Guess the format from the extension
 			format = guessLang(commandLine.getOptionValue(CLI.OUTPUT));
+			// #655 A guessed format that does not fit the query type (e.g. SELECT with -o out.ttl)
+			// falls back to the default for the query type
+			if (format != null && !supportedFormats(q).contains(normaliseFormat(format))) {
+				format = null;
+			}
 		}
 
 		if (format == null) {
